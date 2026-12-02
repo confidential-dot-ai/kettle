@@ -223,7 +223,9 @@ fn do_build(args: &BuildArgs) -> Result<(), String> {
                     sha256: sha256_hex(s),
                 }),
             },
-            generated_at: chrono::Utc::now().to_rfc3339(),
+            generated_at: time::OffsetDateTime::now_utc()
+                .format(&time::format_description::well_known::Rfc3339)
+                .map_err(|e| format!("format timestamp: {e}"))?,
         };
 
         let json = serde_json::to_string_pretty(&manifest)

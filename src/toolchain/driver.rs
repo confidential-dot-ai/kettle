@@ -1,8 +1,9 @@
 use anyhow::{Context as _, Result, anyhow};
-use chrono::DateTime;
 use sha2::{Digest as _, Sha256};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use time::OffsetDateTime;
+use time::macros::format_description;
 use tracing::debug;
 
 use crate::provenance::{InternalParameters, ResolvedDependency};
@@ -21,9 +22,14 @@ pub(crate) struct BuildMetadata {
 
 impl BuildMetadata {
     pub(crate) fn start() -> Self {
-        let now = chrono::Utc::now();
+        let now = OffsetDateTime::now_utc();
         let id_suffix = &hex::encode(uuid::Uuid::new_v4())[..8];
-        let invocation_id = format!("build-{}-{}", now.format("%Y%m%d-%H%M%S"), id_suffix);
+        let stamp = now
+            .format(format_description!(
+                "[year][month][day]-[hour][minute][second]"
+            ))
+            .expect("UTC timestamp formats");
+        let invocation_id = format!("build-{stamp}-{id_suffix}");
         Self {
             invocation_id,
             started_on: Self::ts(now),
@@ -31,12 +37,15 @@ impl BuildMetadata {
         }
     }
 
-    fn ts(now: DateTime<chrono::Utc>) -> String {
-        now.to_rfc3339_opts(chrono::SecondsFormat::Micros, false)
+    fn ts(now: OffsetDateTime) -> String {
+        now.format(format_description!(
+            "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:6]+00:00"
+        ))
+        .expect("UTC timestamp formats")
     }
 
     pub(crate) fn finish(&mut self) {
-        self.finished_on = Some(Self::ts(chrono::Utc::now()));
+        self.finished_on = Some(Self::ts(OffsetDateTime::now_utc()));
     }
 }
 
@@ -238,6 +247,7 @@ pub(crate) trait ToolchainDriver: Sized {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+    use time::format_description::well_known::Rfc3339;
 
     // --- BuildMetadata::start ---
 
@@ -257,7 +267,7 @@ mod tests {
         let m = BuildMetadata::start();
         // Should parse as valid RFC3339 with microseconds and +00:00
         assert!(
-            chrono::DateTime::parse_from_rfc3339(&m.started_on).is_ok(),
+            OffsetDateTime::parse(&m.started_on, &Rfc3339).is_ok(),
             "started_on should be valid RFC 3339: {}",
             m.started_on
         );
@@ -287,16 +297,15 @@ mod tests {
         m.finish();
         assert!(m.finished_on.is_some());
         let finished = m.finished_on.as_ref().unwrap();
-        assert!(chrono::DateTime::parse_from_rfc3339(finished).is_ok());
+        assert!(OffsetDateTime::parse(finished, &Rfc3339).is_ok());
     }
 
     #[test]
     fn build_metadata_finish_after_start() {
         let mut m = BuildMetadata::start();
         m.finish();
-        let started = chrono::DateTime::parse_from_rfc3339(&m.started_on).unwrap();
-        let finished =
-            chrono::DateTime::parse_from_rfc3339(m.finished_on.as_ref().unwrap()).unwrap();
+        let started = OffsetDateTime::parse(&m.started_on, &Rfc3339).unwrap();
+        let finished = OffsetDateTime::parse(m.finished_on.as_ref().unwrap(), &Rfc3339).unwrap();
         assert!(finished >= started);
     }
 

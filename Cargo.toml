@@ -54,7 +54,7 @@ sev = { git = "https://github.com/virtee/sev", version = "8.0.0", features = [
     "serde",
     "snp",
 ], default-features = false }
-chrono = "0.4"
+time = { version = "0.3.55", features = ["formatting", "macros", "parsing"] }
 sha2 = "0.10.9"
 toml = "0.8"
 signature = "2.2.0"

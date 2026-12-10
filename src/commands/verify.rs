@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{bail, Result};
 use attestation::VerificationResult;
 use colored::Colorize;
 use fs_err::DirEntry;
@@ -95,10 +95,10 @@ pub async fn verify(args: VerifyArgs) -> Result<()> {
             } => vec!["⛔️".to_string(), message.clone()],
         })
         .collect();
-    if results
+    let failed = results
         .iter()
-        .any(|r| matches!(r, Verification::Failure { .. }))
-    {
+        .any(|r| matches!(r, Verification::Failure { .. }));
+    if failed {
         rows.push(vec![
             "⛔️".to_string(),
             format!("{}", "Verification FAILED".red()),
@@ -130,6 +130,9 @@ pub async fn verify(args: VerifyArgs) -> Result<()> {
 
     info!("{}\n{:?}", "Attestation claims".bold(), &verification);
 
+    if failed {
+        bail!("verification failed");
+    }
     Ok(())
 }
 

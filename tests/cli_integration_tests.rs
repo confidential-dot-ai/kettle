@@ -113,6 +113,34 @@ fn cli_verify_with_nonce() {
     );
 }
 
+#[test]
+fn cli_verify_fails_on_tampered_artifact() {
+    let fixture = std::path::Path::new("./tests/fixtures/alejandra");
+    let tmp = TempDir::new().unwrap();
+    for file in ["evidence.json", "provenance.json"] {
+        std::fs::copy(fixture.join(file), tmp.path().join(file)).unwrap();
+    }
+    std::fs::create_dir(tmp.path().join("artifacts")).unwrap();
+    std::fs::write(tmp.path().join("artifacts/alejandra"), b"tampered").unwrap();
+
+    let output = Command::new(kettle_bin())
+        .args(["verify", tmp.path().to_str().unwrap()])
+        .output()
+        .expect("failed to execute kettle verify");
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("Verification FAILED"),
+        "expected verify to fail, got {}",
+        stdout
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "kettle verify exit status on a checksum mismatch"
+    );
+}
+
 // kettle attest
 
 #[cfg(not(all(feature = "attest", target_os = "linux")))]

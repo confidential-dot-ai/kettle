@@ -116,8 +116,8 @@ jobs:
           [ -n "$DIR" ] && [ -d "$DIR" ] || { echo "::error::no evidence.json in the result tarball"; find out | head -40; exit 1; }
           echo "DIR=$DIR" >> "$GITHUB_ENV"
           echo "build dir: $DIR"; ls -la "$DIR"
-          # NOTE: `kettle verify` EXITS 0 even on a FAILED verdict (it only prints
-          # the result table), so we MUST assert on the verdict text, not $?.
+          # pipefail fails this step on a FAILED verdict; the verdict text is
+          # asserted as well.
           NO_COLOR=1 kettle verify "$DIR" --nonce "$NONCE" 2>&1 | tee verify.out
           grep -q "Verification PASSED" verify.out || { echo "::error::kettle verify did not report PASSED"; exit 1; }
           if grep -q "Verification FAILED" verify.out; then echo "::error::kettle verify reported FAILED"; exit 1; fi
@@ -129,8 +129,8 @@ jobs:
           # Bind the build to the EXACT pinned CVM image: report launch measurement
           # == digest of the pinned IGVM, and dm-verity roothash == disk.raw.
           # Infra hiccups (service/registry unreachable) are non-fatal; a genuine
-          # verification mismatch is fail-closed. kettle verify exits 0 even on a
-          # FAILED verdict, so we classify on the verdict text.
+          # verification mismatch is fail-closed. We classify on the verdict text
+          # to tell a measurement mismatch from other failures.
           CFG=$(curl -fsS -m 30 "$ORCH/config") || { echo "::warning title=P2 skipped::/config unreachable (infra)"; exit 0; }
           IMG=$(echo "$CFG" | jq -r '.image.reference')
           IGVM=$(echo "$CFG" | jq -r '.image.igvm')

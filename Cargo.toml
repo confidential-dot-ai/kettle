@@ -15,7 +15,6 @@ server = ["dep:axum", "dep:tar", "dep:zip", "dep:dashmap", "dep:tempfile", "dep:
 
 [dependencies]
 anyhow = "1.0.105"
-base64 = "0.23.1"
 clap = { version = "4.6.10", features = [
     "unicode",
     "derive",

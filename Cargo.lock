@@ -1863,7 +1863,6 @@ dependencies = [
  "anyhow",
  "attestation",
  "axum",
- "base64 0.23.1",
  "clap",
  "clap-verbosity-flag",
  "colored",

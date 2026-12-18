@@ -18,14 +18,14 @@ default = ["cli"]
 cli = ["dep:clap", "dep:time"]
 
 [dependencies]
-igvm = "0.4"
-igvm_defs = "0.4"
+igvm = "0.5"
+igvm_defs = "0.5"
 clap = { version = "4", features = ["derive"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 hex = "0.4"
 zerocopy = { version = "0.8", features = ["derive"] }
-bitfield-struct = "0.10"
+bitfield-struct = "0.13"
 uguid = "2"
 time = { version = "0.3.55", features = ["formatting"], optional = true }
